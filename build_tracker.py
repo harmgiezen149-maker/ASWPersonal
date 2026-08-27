@@ -524,9 +524,14 @@ for i, regel in enumerate(ACTIEPUNTEN, start=EERSTE_RIJ):
         c.border = RAND
 
 # --- formulekolommen ----------------------------------------------------------
-OPEN_TEST = '($G$2:$G${last}<>"")*($G$2:$G${last}<>"Afgerond")*($G$2:$G${last}<>"Vervallen")'.format(
-    last=LAATSTE_RIJ
-)
+# De hulpkolom N maakt de sorteersleutel uniek door een minieme rijopslag op de
+# deadline te tellen (ROW()/100000, oftewel maximaal ~1 seconde). Daardoor kan
+# het rangnummer met een lichte COUNTIFS worden bepaald in plaats van met een
+# array-formule, en blijft het bestand snel.
+G_BER = f"$G$2:$G${LAATSTE_RIJ}"
+D_BER = f"$D$2:$D${LAATSTE_RIJ}"
+N_BER = f"$N$2:$N${LAATSTE_RIJ}"
+M_BER = f"$M$2:$M${LAATSTE_RIJ}"
 
 for r in range(EERSTE_RIJ, LAATSTE_RIJ + 1):
     # L: dagen tot deadline (negatief = te laat)
@@ -550,11 +555,11 @@ for r in range(EERSTE_RIJ, LAATSTE_RIJ + 1):
             f'IF($H{r}<=TODAY()+7,"Deze week","Op schema")))))'
         ),
     )
-    # N: sorteersleutel (hulpkolom) - lege deadline sorteert achteraan
+    # N: unieke sorteersleutel; een lege deadline sorteert achteraan
     ws_act.cell(
         row=r,
         column=14,
-        value=f'=IF($D{r}="","",IF($H{r}="",DATE(2099,1,1),$H{r}))',
+        value=f'=IF($D{r}="","",IF($H{r}="",DATE(2099,1,1),$H{r})+ROW()/100000)',
     )
     # O: rangnummer binnen de openstaande punten, op deadline oplopend
     ws_act.cell(
@@ -562,9 +567,8 @@ for r in range(EERSTE_RIJ, LAATSTE_RIJ + 1):
         column=15,
         value=(
             f'=IF($D{r}="","",IF(OR($G{r}="Afgerond",$G{r}="Vervallen"),"",'
-            f"SUMPRODUCT({OPEN_TEST}*"
-            f'(($N$2:$N${LAATSTE_RIJ}<$N{r})+(($N$2:$N${LAATSTE_RIJ}=$N{r})*'
-            f"(ROW($N$2:$N${LAATSTE_RIJ})<ROW($N{r})))))+1))"
+            f'COUNTIFS({D_BER},"<>",{G_BER},"<>Afgerond",{G_BER},"<>Vervallen",'
+            f'{G_BER},"<>",{N_BER},"<"&$N{r})+1))'
         ),
     )
     # P: rangnummer binnen de te late punten
@@ -573,9 +577,7 @@ for r in range(EERSTE_RIJ, LAATSTE_RIJ + 1):
         column=16,
         value=(
             f'=IF($M{r}<>"Te laat","",'
-            f'SUMPRODUCT(($M$2:$M${LAATSTE_RIJ}="Te laat")*'
-            f'(($N$2:$N${LAATSTE_RIJ}<$N{r})+(($N$2:$N${LAATSTE_RIJ}=$N{r})*'
-            f"(ROW($N$2:$N${LAATSTE_RIJ})<ROW($N{r})))))+1)"
+            f'COUNTIFS({M_BER},"Te laat",{N_BER},"<"&$N{r})+1)'
         ),
     )
 
@@ -954,8 +956,12 @@ ws_dash.merge_cells("F5:J5")
 
 ritme = [
     ("Aantal gevoerde gesprekken", f'=COUNTIFS({GES_A},"<>",{GES_B},"<>Gepland")'),
-    ("Laatste gesprek", f'=IFERROR(_xlfn.MAXIFS({GES_A},{GES_B},"<>Gepland",{GES_A},"<="&TODAY()),"")'),
-    ("Eerstvolgend gesprek", f'=IFERROR(_xlfn.MINIFS({GES_A},{GES_A},">"&TODAY()),"")'),
+    # MAXIFS/MINIFS geven 0 terug als er niets voldoet; die 0 zou als 00-01-1900
+    # in beeld komen, vandaar de expliciete controle op 0.
+    ("Laatste gesprek", f'=IF(_xlfn.MAXIFS({GES_A},{GES_B},"<>Gepland",{GES_A},"<="&TODAY())=0,"",'
+                        f'_xlfn.MAXIFS({GES_A},{GES_B},"<>Gepland",{GES_A},"<="&TODAY()))'),
+    ("Eerstvolgend gesprek", f'=IF(_xlfn.MINIFS({GES_A},{GES_A},">"&TODAY())=0,"",'
+                             f'_xlfn.MINIFS({GES_A},{GES_A},">"&TODAY()))'),
     ("Dagen tot volgend gesprek", '=IFERROR(IF($G$8="","",$G$8-TODAY()),"")'),
     ("Nieuwe punten laatste gesprek", f'=IF($G$7="",0,COUNTIFS({D_KOL},"<>",Actiepunten!$B$2:$B${LAATSTE_RIJ},$G$7))'),
 ]

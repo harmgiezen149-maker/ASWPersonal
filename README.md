@@ -8,6 +8,8 @@ wat te laat is en wat afgerond is.
 - **Bouwscript:** `build_tracker.py` (draai `python3 build_tracker.py` om het
   bestand opnieuw te genereren; daarna `recalc.py` uit de xlsx-skill om de
   formules te laten doorrekenen)
+- **Controlescript:** `verify_tracker.py` — herberekent de dashboardcijfers
+  onafhankelijk uit de ruwe regels en meldt afwijkingen en foutwaarden
 
 ## Opbouw
 
@@ -46,3 +48,15 @@ historie compleet zonder regels te wissen.
   rangnummers waarop de dashboardlijsten zijn gebaseerd. Niet verwijderen.
 - Alle "wat staat er open"-logica gebruikt `TODAY()`, dus de kleuren en
   kengetallen verspringen vanzelf mee met de datum.
+
+## Controle
+
+Het bestand is doorgerekend met LibreOffice: 857 formules, 0 foutwaarden.
+`verify_tracker.py` vergelijkt daarna elk kengetal met een onafhankelijke
+Python-herberekening uit dezelfde brongegevens; alle dertien kengetallen en
+beide dashboardlijsten kwamen overeen.
+
+Let op bij hergebruik van de omgeving: `recalc.py` heeft `libreoffice-calc`
+nodig. Staat alleen `libreoffice-core` geïnstalleerd, dan mislukt het laden van
+elk spreadsheet met "source file could not be loaded" en loopt de doorrekening
+in een timeout; `apt-get install -y libreoffice-calc` verhelpt dat.
