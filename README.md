@@ -40,10 +40,10 @@ historie compleet zonder regels te wissen.
 
 - Formules staan klaar tot rij 120 (`Actiepunten`) en rij 60 (`Gesprekken`) en
   blijven leeg zolang er geen omschrijving/datum staat.
-- Gebruikt `COUNTIFS`, `SUMPRODUCT` en `INDEX`/`MATCH` in plaats van `FILTER`
-  en `XLOOKUP`, zodat het bestand ook in oudere Excel-versies, Excel voor het
-  web, LibreOffice en Google Sheets correct doorrekent. `MAXIFS`/`MINIFS`
-  worden alleen op het Dashboard gebruikt (Excel 2019+).
+- Gebruikt `COUNTIFS` en `INDEX`/`MATCH` in plaats van `FILTER` en `XLOOKUP`,
+  zodat het bestand ook in oudere Excel-versies, Excel voor het web,
+  LibreOffice en Google Sheets correct doorrekent. `MAXIFS`/`MINIFS` worden
+  alleen op het Dashboard gebruikt (Excel 2019+).
 - De verborgen kolommen N t/m P in `Actiepunten` bevatten de sorteersleutel en
   rangnummers waarop de dashboardlijsten zijn gebaseerd. Niet verwijderen.
 - Alle "wat staat er open"-logica gebruikt `TODAY()`, dus de kleuren en
